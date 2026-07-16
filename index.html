@@ -30,19 +30,18 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
 .deck-card {
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
   width: 54px; height: 88px;
-  background: linear-gradient(135deg, #2d1b5e, #1a0a3e);
+  background: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
   border: 1px solid #6b3fa0; border-radius: 6px;
-  font-size: 22px; color: #6b3fa0; cursor: grab;
+  overflow: hidden; cursor: grab;
   margin-right: 4px; vertical-align: top;
   transition: transform 0.15s, border-color 0.15s; flex-shrink: 0;
-  touch-action: none;
+  touch-action: none; position: relative;
 }
 .deck-card:hover { transform: translateY(-4px); border-color: #b07fff; }
 .deck-card.used { opacity: 0.25; cursor: default; pointer-events: none; }
-.deck-card .c-num { font-size: 10px; color: #9b6fd4; margin-top: 3px; }
 #main { display: flex; flex: 1; overflow: hidden; }
 #board { flex: 1; position: relative; overflow: hidden; }
-#board-inner { width: 100%; height: 100%; position: relative; }
+#board-inner { width: 100%; height: 100%; position: relative; background-image: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/tarot_board.png'); background-size: cover; background-position: center; background-repeat: no-repeat; }
 #board-label {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
@@ -52,23 +51,25 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
 .placed-card {
   position: absolute; width: 65px; height: 108px; border-radius: 7px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 9px; text-align: center; padding: 4px; user-select: none;
-  touch-action: none;
+  font-size: 9px; text-align: center; padding: 0; user-select: none;
+  touch-action: none; overflow: hidden;
 }
 .placed-card.face-down {
-  background: linear-gradient(135deg, #2d1b5e, #1a0a3e);
-  border: 2px solid #6b3fa0; color: #6b3fa0; font-size: 22px; cursor: pointer;
+  background: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
+  border: 2px solid #6b3fa0; cursor: pointer;
 }
 .placed-card.face-up {
-  background: linear-gradient(135deg, #1e0f3a, #2d1b5e);
-  border: 2px solid #9b6fd4; color: #c9a6ff;
+  border: 2px solid #9b6fd4;
   box-shadow: 0 4px 15px rgba(100,50,200,0.4); cursor: move;
 }
-.placed-card .card-num { font-size: 14px; margin-bottom: 3px; }
-.placed-card .suit-label { font-size: 8px; color: #7a5aaa; margin-top: 2px; }
+.placed-card.face-up img {
+  width: 100%; height: 100%; object-fit: fill;
+}
 .placed-card .remove-btn {
   position: absolute; top: 2px; right: 4px;
-  font-size: 10px; color: #4a2d7a; cursor: pointer; z-index: 2;
+  font-size: 10px; color: rgba(255,255,255,0.6); cursor: pointer; z-index: 2;
+  background: rgba(0,0,0,0.4); border-radius: 3px; padding: 1px 3px;
+  line-height: 1;
 }
 .placed-card .remove-btn:hover { color: #ff6b9d; }
 #memo-panel {
@@ -98,15 +99,12 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
   color: #6b3fa0; padding: 6px; cursor: pointer; font-size: 11px;
 }
 #clear-btn:hover { border-color: #ff6b9d; color: #ff6b9d; }
-
-/* 드래그 중 고스트 */
 #drag-ghost {
   position: fixed; pointer-events: none; z-index: 9999;
   width: 65px; height: 108px; border-radius: 7px;
-  background: linear-gradient(135deg, #2d1b5e, #1a0a3e);
-  border: 2px solid #b07fff; color: #6b3fa0;
-  display: none; align-items: center; justify-content: center;
-  font-size: 22px; opacity: 0.85;
+  border: 2px solid #b07fff;
+  display: none; overflow: hidden; opacity: 0.85;
+  background: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
 }
 </style>
 </head>
@@ -135,48 +133,59 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
   </div>
 </div>
 </div>
-<div id="drag-ghost">🂠</div>
+<div id="drag-ghost"></div>
 
 <script>
+const BASE_MAJOR = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/major/';
+const BASE_MINOR = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/minor/';
+const CARD_BACK = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png';
+const BOARD_BG = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/tarot_board.png';
+
 const MAJOR=[
-  {num:"0",name:"광대",en:"The Fool",suit:"메이저",meaning:"새로운 시작, 순수함, 자유. 알 수 없는 것을 향한 도약."},
-  {num:"I",name:"마법사",en:"The Magician",suit:"메이저",meaning:"의지력, 기술, 창의성. 원하는 것을 현실로 만드는 능력."},
-  {num:"II",name:"여사제",en:"The High Priestess",suit:"메이저",meaning:"직관, 무의식, 신비. 드러나지 않은 것들의 지식."},
-  {num:"III",name:"여황제",en:"The Empress",suit:"메이저",meaning:"풍요, 창조, 모성. 자연과 감각적 쾌락."},
-  {num:"IV",name:"황제",en:"The Emperor",suit:"메이저",meaning:"권위, 구조, 안정. 질서와 통제."},
-  {num:"V",name:"교황",en:"The Hierophant",suit:"메이저",meaning:"전통, 관습, 영적 지도. 집단적 믿음."},
-  {num:"VI",name:"연인",en:"The Lovers",suit:"메이저",meaning:"사랑, 선택, 조화. 가치관의 일치."},
-  {num:"VII",name:"전차",en:"The Chariot",suit:"메이저",meaning:"의지, 결단, 승리. 방향성 있는 추진력."},
-  {num:"VIII",name:"힘",en:"Strength",suit:"메이저",meaning:"내면의 힘, 용기, 인내. 부드러운 통제."},
-  {num:"IX",name:"은둔자",en:"The Hermit",suit:"메이저",meaning:"내면 탐구, 고독, 지혜. 홀로 있는 시간."},
-  {num:"X",name:"운명의 바퀴",en:"Wheel of Fortune",suit:"메이저",meaning:"순환, 운명, 전환점. 변화의 흐름."},
-  {num:"XI",name:"정의",en:"Justice",suit:"메이저",meaning:"공정함, 균형, 진실. 결과에 대한 책임."},
-  {num:"XII",name:"매달린 남자",en:"The Hanged Man",suit:"메이저",meaning:"희생, 관점의 전환, 기다림. 내려놓음."},
-  {num:"XIII",name:"죽음",en:"Death",suit:"메이저",meaning:"끝과 시작, 변환, 해방. 무언가의 종료."},
-  {num:"XIV",name:"절제",en:"Temperance",suit:"메이저",meaning:"균형, 조화, 인내. 중용의 길."},
-  {num:"XV",name:"악마",en:"The Devil",suit:"메이저",meaning:"집착, 물질, 속박. 스스로 만든 감옥."},
-  {num:"XVI",name:"탑",en:"The Tower",suit:"메이저",meaning:"갑작스러운 변화, 붕괴, 계시. 구조의 해체."},
-  {num:"XVII",name:"별",en:"The Star",suit:"메이저",meaning:"희망, 영감, 치유. 어둠 후의 빛."},
-  {num:"XVIII",name:"달",en:"The Moon",suit:"메이저",meaning:"환상, 두려움, 무의식. 숨겨진 것들."},
-  {num:"XIX",name:"태양",en:"The Sun",suit:"메이저",meaning:"기쁨, 활력, 성공. 밝음과 명확함."},
-  {num:"XX",name:"심판",en:"Judgement",suit:"메이저",meaning:"각성, 용서, 재탄생. 소명에 대한 응답."},
-  {num:"XXI",name:"세계",en:"The World",suit:"메이저",meaning:"완성, 통합, 성취. 여정의 끝."}
+  {num:"0",name:"광대",en:"The Fool",suit:"메이저",meaning:"새로운 시작, 순수함, 자유. 알 수 없는 것을 향한 도약.",img:"the_fool.jpg"},
+  {num:"I",name:"마법사",en:"The Magician",suit:"메이저",meaning:"의지력, 기술, 창의성. 원하는 것을 현실로 만드는 능력.",img:"the_magician.jpg"},
+  {num:"II",name:"여사제",en:"The High Priestess",suit:"메이저",meaning:"직관, 무의식, 신비. 드러나지 않은 것들의 지식.",img:"the_high_priestess.jpg"},
+  {num:"III",name:"여황제",en:"The Empress",suit:"메이저",meaning:"풍요, 창조, 모성. 자연과 감각적 쾌락.",img:"the_empress.jpg"},
+  {num:"IV",name:"황제",en:"The Emperor",suit:"메이저",meaning:"권위, 구조, 안정. 질서와 통제.",img:"the_emperor.jpg"},
+  {num:"V",name:"교황",en:"The Hierophant",suit:"메이저",meaning:"전통, 관습, 영적 지도. 집단적 믿음.",img:"the_hierophant.jpg"},
+  {num:"VI",name:"연인",en:"The Lovers",suit:"메이저",meaning:"사랑, 선택, 조화. 가치관의 일치.",img:"the_lovers.jpg"},
+  {num:"VII",name:"전차",en:"The Chariot",suit:"메이저",meaning:"의지, 결단, 승리. 방향성 있는 추진력.",img:"the_chariot.jpg"},
+  {num:"VIII",name:"힘",en:"Strength",suit:"메이저",meaning:"내면의 힘, 용기, 인내. 부드러운 통제.",img:"strength.jpg"},
+  {num:"IX",name:"은둔자",en:"The Hermit",suit:"메이저",meaning:"내면 탐구, 고독, 지혜. 홀로 있는 시간.",img:"the_hermit.jpg"},
+  {num:"X",name:"운명의 바퀴",en:"Wheel of Fortune",suit:"메이저",meaning:"순환, 운명, 전환점. 변화의 흐름.",img:"wheel_of_fortune.jpg"},
+  {num:"XI",name:"정의",en:"Justice",suit:"메이저",meaning:"공정함, 균형, 진실. 결과에 대한 책임.",img:"justice.jpg"},
+  {num:"XII",name:"매달린 남자",en:"The Hanged Man",suit:"메이저",meaning:"희생, 관점의 전환, 기다림. 내려놓음.",img:"the_hanged_man.jpg"},
+  {num:"XIII",name:"죽음",en:"Death",suit:"메이저",meaning:"끝과 시작, 변환, 해방. 무언가의 종료.",img:"death.jpg"},
+  {num:"XIV",name:"절제",en:"Temperance",suit:"메이저",meaning:"균형, 조화, 인내. 중용의 길.",img:"temperance.jpg"},
+  {num:"XV",name:"악마",en:"The Devil",suit:"메이저",meaning:"집착, 물질, 속박. 스스로 만든 감옥.",img:"the_devil.jpg"},
+  {num:"XVI",name:"탑",en:"The Tower",suit:"메이저",meaning:"갑작스러운 변화, 붕괴, 계시. 구조의 해체.",img:"the_tower.jpg"},
+  {num:"XVII",name:"별",en:"The Star",suit:"메이저",meaning:"희망, 영감, 치유. 어둠 후의 빛.",img:"the_star.jpg"},
+  {num:"XVIII",name:"달",en:"The Moon",suit:"메이저",meaning:"환상, 두려움, 무의식. 숨겨진 것들.",img:"the_moon.jpg"},
+  {num:"XIX",name:"태양",en:"The Sun",suit:"메이저",meaning:"기쁨, 활력, 성공. 밝음과 명확함.",img:"the_sun.jpg"},
+  {num:"XX",name:"심판",en:"Judgement",suit:"메이저",meaning:"각성, 용서, 재탄생. 소명에 대한 응답.",img:"judgement.jpg"},
+  {num:"XXI",name:"세계",en:"The World",suit:"메이저",meaning:"완성, 통합, 성취. 여정의 끝.",img:"the_world.jpg"}
 ];
-function makeMinor(suit,suitKo,emoji,meanings){
+
+function makeMinor(suit,suitKo,filePrefix,meanings){
   const names=["에이스","2","3","4","5","6","7","8","9","10","페이지","나이트","퀸","킹"];
-  return names.map((n,i)=>({num:emoji,name:n+" of "+suitKo,en:(i===0?"Ace":n)+" of "+suit,suit:suitKo,meaning:meanings[i]}));
+  const nums=["1","2","3","4","5","6","7","8","9","10","P","kn","Q","K"];
+  return names.map((n,i)=>({
+    num:nums[i], name:n+" of "+suitKo, en:(i===0?"Ace":n)+" of "+suit,
+    suit:suitKo, meaning:meanings[i],
+    img:`${nums[i]}_${filePrefix}.jpg`
+  }));
 }
-const WANDS=makeMinor("Wands","완드","🔥",["새로운 시작, 창의적 에너지.","계획, 미래 전망, 진보.","확장, 탐험, 성장.","축하, 안정, 공동체.","갈등, 경쟁, 긴장.","승리, 인정, 성공.","방어, 지구력, 굳건히 버팀.","빠른 움직임, 변화.","완강함, 집착, 고집.","부담, 과부하.","탐험, 자유로운 영혼.","열정, 충동, 카리스마.","자신감, 독립, 비전.","영감, 순수한 에너지."]);
-const CUPS=makeMinor("Cups","컵","💧",["새로운 감정, 직관.","파트너십, 연결.","우정, 축하.","권태, 불만.","상실, 후회, 슬픔.","추억, 향수.","환상, 선택.","포기, 새로운 방향.","만족, 소원 성취.","행복, 가족.","감수성, 창의성.","낭만주의, 매력.","연민, 치유.","감정적 성숙, 공감."]);
-const SWORDS=makeMinor("Swords","소드","⚡",["명확함, 돌파구.","교착 상태, 회피.","슬픔, 배신.","휴식, 회복.","패배, 굴욕.","전환, 이동.","기만, 전략.","구속, 제한.","불안, 두려움.","고통, 끝, 위기.","논리, 호기심.","지성, 분석.","독립, 직접적 소통.","권위, 결단력."]);
-const PENTS=makeMinor("Pentacles","펜타클","🌿",["새로운 재정적 기회.","균형, 자원 관리.","기술, 협력.","보안, 절약.","재정적 손실.","관대함, 나눔.","인내, 노력의 결실.","재평가, 불만족.","기술 개발, 규율.","풍요, 가족.","실용성, 근면함.","신뢰성, 책임감.","풍요, 현실적 지혜.","사업 감각, 안정."]);
+
+const WANDS=makeMinor("Wands","완드","w",["새로운 시작, 창의적 에너지.","계획, 미래 전망, 진보.","확장, 탐험, 성장.","축하, 안정, 공동체.","갈등, 경쟁, 긴장.","승리, 인정, 성공.","방어, 지구력, 굳건히 버팀.","빠른 움직임, 변화.","완강함, 집착, 고집.","부담, 과부하.","탐험, 자유로운 영혼.","열정, 충동, 카리스마.","자신감, 독립, 비전.","영감, 순수한 에너지."]);
+const CUPS=makeMinor("Cups","컵","c",["새로운 감정, 직관.","파트너십, 연결.","우정, 축하.","권태, 불만.","상실, 후회, 슬픔.","추억, 향수.","환상, 선택.","포기, 새로운 방향.","만족, 소원 성취.","행복, 가족.","감수성, 창의성.","낭만주의, 매력.","연민, 치유.","감정적 성숙, 공감."]);
+const SWORDS=makeMinor("Swords","소드","s",["명확함, 돌파구.","교착 상태, 회피.","슬픔, 배신.","휴식, 회복.","패배, 굴욕.","전환, 이동.","기만, 전략.","구속, 제한.","불안, 두려움.","고통, 끝, 위기.","논리, 호기심.","지성, 분석.","독립, 직접적 소통.","권위, 결단력."]);
+const PENTS=makeMinor("Pentacles","펜타클","p",["새로운 재정적 기회.","균형, 자원 관리.","기술, 협력.","보안, 절약.","재정적 손실.","관대함, 나눔.","인내, 노력의 결실.","재평가, 불만족.","기술 개발, 규율.","풍요, 가족.","실용성, 근면함.","신뢰성, 책임감.","풍요, 현실적 지혜.","사업 감각, 안정."]);
 
 const ALL_CARDS=[...MAJOR,...WANDS,...CUPS,...SWORDS,...PENTS];
 let shuffled=[];
 let cardZ=10;
 let dragIdx=null;
 let dragFromDeck=false;
-let touchDragCard=null;
 let touchOffX=0, touchOffY=0;
 
 const deckScroll=document.getElementById('deck-scroll');
@@ -185,6 +194,12 @@ const cardInfo=document.getElementById('card-info');
 const deckCount=document.getElementById('deck-count');
 const boardLabel=document.getElementById('board-label');
 const ghost=document.getElementById('drag-ghost');
+
+
+function getImgUrl(card){
+  if(card.suit==='메이저') return BASE_MAJOR+card.img;
+  return BASE_MINOR+card.img;
+}
 
 function shuffle(){
   shuffled=[...ALL_CARDS];
@@ -201,9 +216,8 @@ function renderDeck(){
     const el=document.createElement('div');
     el.className='deck-card';
     el.draggable=true;
-    el.innerHTML='🂠';
+    el.textContent='🂠';
 
-    // 마우스 드래그
     el.addEventListener('dragstart',e=>{
       dragIdx=idx; dragFromDeck=true;
       e.dataTransfer.effectAllowed='move';
@@ -214,7 +228,6 @@ function renderDeck(){
       if(el.classList.contains('used')) el.style.opacity='0.25';
     });
 
-    // 터치 드래그
     el.addEventListener('touchstart',e=>{
       if(el.classList.contains('used')) return;
       const t=e.touches[0];
@@ -222,7 +235,7 @@ function renderDeck(){
       touchOffX=t.clientX-rect.left;
       touchOffY=t.clientY-rect.top;
       dragIdx=idx; dragFromDeck=true;
-      ghost.style.display='flex';
+      ghost.style.display='block';
       ghost.style.left=(t.clientX-touchOffX)+'px';
       ghost.style.top=(t.clientY-touchOffY)+'px';
       e.preventDefault();
@@ -269,7 +282,6 @@ function updateCount(){
   deckCount.textContent=rem+'장 남음';
 }
 
-// 마우스 드롭
 board.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';});
 board.addEventListener('drop',e=>{
   e.preventDefault();
@@ -294,11 +306,16 @@ function placeCard(card,x,y){
   el.style.left=x+'px';
   el.style.top=y+'px';
   el.style.zIndex=++cardZ;
-  el.innerHTML='<span class="remove-btn">✕</span>🂠';
   el.dataset.flipped='false';
 
-  el.querySelector('.remove-btn').addEventListener('click',e=>{e.stopPropagation();el.remove();});
-  el.querySelector('.remove-btn').addEventListener('touchend',e=>{e.stopPropagation();el.remove();});
+  const removeBtn=document.createElement('span');
+  removeBtn.className='remove-btn';
+  removeBtn.textContent='✕';
+  removeBtn.style.display='none';
+  el.appendChild(removeBtn);
+
+  removeBtn.addEventListener('click',e=>{e.stopPropagation();el.remove();});
+  removeBtn.addEventListener('touchend',e=>{e.stopPropagation();el.remove();});
 
   let isDragging=false;
   let startX,startY,startL,startT;
@@ -316,7 +333,6 @@ function placeCard(card,x,y){
     el.style.top=(startT+dy)+'px';
   }
 
-  // 마우스
   el.addEventListener('mousedown',e=>{
     if(e.target.classList.contains('remove-btn')) return;
     startDrag(e.clientX,e.clientY);
@@ -331,7 +347,6 @@ function placeCard(card,x,y){
     e.preventDefault();
   });
 
-  // 터치
   el.addEventListener('touchstart',e=>{
     if(e.target.classList.contains('remove-btn')) return;
     const t=e.touches[0];
@@ -350,7 +365,6 @@ function placeCard(card,x,y){
     e.preventDefault();
   },{passive:false});
 
-  // 클릭/탭으로 뒤집기
   function flipCard(){
     if(isDragging) return;
     if(el.dataset.flipped==='true'){
@@ -359,17 +373,25 @@ function placeCard(card,x,y){
     }
     el.dataset.flipped='true';
     el.className='placed-card face-up';
-    const short=card.name.length>10?card.name.slice(0,10)+'…':card.name;
-    el.innerHTML=`<span class="remove-btn">✕</span><div class="card-num">${card.num}</div><div>${short}</div><div class="suit-label">${card.suit}</div>`;
-    el.querySelector('.remove-btn').addEventListener('click',ev=>{ev.stopPropagation();el.remove();});
-    el.querySelector('.remove-btn').addEventListener('touchend',ev=>{ev.stopPropagation();el.remove();});
+    el.innerHTML='';
+
+    const rb=document.createElement('span');
+    rb.className='remove-btn';
+    rb.textContent='✕';
+    el.appendChild(rb);
+    rb.addEventListener('click',ev=>{ev.stopPropagation();el.remove();});
+    rb.addEventListener('touchend',ev=>{ev.stopPropagation();el.remove();});
+
+    const img=document.createElement('img');
+    img.src=getImgUrl(card);
+    img.alt=card.name;
+    el.appendChild(img);
+
     cardInfo.innerHTML=`<strong>${card.num} ${card.name}</strong><br><em style="color:#7a5aaa">${card.en}</em><br><small style="color:#6b3fa0">${card.suit}</small><br><br>${card.meaning}`;
   }
 
   el.addEventListener('click',flipCard);
-  el.addEventListener('touchend',e=>{
-    if(!isDragging) flipCard();
-  });
+  el.addEventListener('touchend',e=>{if(!isDragging) flipCard();});
 
   board.appendChild(el);
 }
