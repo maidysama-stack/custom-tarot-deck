@@ -76,7 +76,20 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
   width: 190px; background: #120820; padding: 10px;
   border-left: 1px solid #3d1f6e;
   display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  overflow: hidden;
+  transition: width 0.25s ease, padding 0.25s ease, border-left-width 0.25s ease;
 }
+#memo-panel.collapsed {
+  width: 0; padding: 0; border-left-width: 0;
+}
+#memo-toggle-btn {
+  position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+  width: 32px; height: 32px; border-radius: 50%;
+  background: #2d1b5e; border: 1px solid #6b3fa0; color: #c9a6ff;
+  font-size: 15px; cursor: pointer; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+}
+#memo-toggle-btn:hover { background: #3d2570; }
 #memo-panel h3 { font-size: 12px; color: #9b7fd4; }
 #card-info {
   background: #1e0f3a; border: 1px solid #3d1f6e; border-radius: 6px;
@@ -122,6 +135,7 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
     <div id="board-inner">
       <div id="board-label">카드를 드래그해서<br>보드에 올려보세요<br><br>올린 카드를 클릭/탭하면<br>뒤집힙니다</div>
     </div>
+    <button id="memo-toggle-btn" title="메모장 열기/닫기">›</button>
   </div>
   <div id="memo-panel">
     <h3>🔮 카드 의미</h3>
@@ -409,6 +423,13 @@ document.getElementById('clear-btn').addEventListener('click',()=>{
   boardLabel.style.display='block';
   cardInfo.innerHTML='카드를 뒤집으면<br>의미가 표시됩니다.';
   shuffle();
+});
+
+const memoPanel=document.getElementById('memo-panel');
+const memoToggleBtn=document.getElementById('memo-toggle-btn');
+memoToggleBtn.addEventListener('click',()=>{
+  const collapsed=memoPanel.classList.toggle('collapsed');
+  memoToggleBtn.textContent=collapsed?'‹':'›';
 });
 
 let recognition=null,isRecording=false;
