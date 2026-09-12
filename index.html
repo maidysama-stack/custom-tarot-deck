@@ -107,6 +107,16 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
 }
 #mic-btn:hover { background: #3d2570; }
 #mic-btn.recording { background: #5e1b2d; border-color: #ff6b9d; color: #ff6b9d; }
+#audio-controls {
+  display: flex; gap: 6px; font-size: 11px;
+}
+#play-btn, #delete-audio-btn {
+  flex: 1; background: #2d1b5e; border: 1px solid #6b3fa0; border-radius: 6px;
+  color: #c9a6ff; padding: 6px; cursor: pointer;
+}
+#play-btn:hover, #delete-audio-btn:hover { background: #3d2570; }
+#play-btn:disabled, #delete-audio-btn:disabled { opacity: 0.5; cursor: default; }
+#audio-time { font-size: 10px; color: #7a5aaa; text-align: center; }
 #clear-btn {
   background: transparent; border: 1px solid #3d1f6e; border-radius: 6px;
   color: #6b3fa0; padding: 6px; cursor: pointer; font-size: 11px;
@@ -143,6 +153,11 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
     <h3>📝 메모</h3>
     <textarea id="memo" placeholder="리딩 메모..."></textarea>
     <button id="mic-btn">🎙 음성 메모</button>
+    <div id="audio-controls" style="display:none;">
+      <button id="play-btn" disabled>▶ 재생</button>
+      <button id="delete-audio-btn" disabled>🗑 삭제</button>
+    </div>
+    <div id="audio-time"></div>
     <button id="clear-btn">보드 초기화</button>
   </div>
 </div>
@@ -432,19 +447,61 @@ memoToggleBtn.addEventListener('click',()=>{
   memoToggleBtn.textContent=collapsed?'‹':'›';
 });
 
-let recognition=null,isRecording=false;
-document.getElementById('mic-btn').addEventListener('click',()=>{
-  const memo=document.getElementById('memo');
-  const micBtn=document.getElementById('mic-btn');
+let recognition=null,isRecording=false,mediaRecorder=null,audioChunks=[],audioBlob=null,audioContext=null;
+const micBtn=document.getElementById('mic-btn');
+const audioControls=document.getElementById('audio-controls');
+const playBtn=document.getElementById('play-btn');
+const deleteAudioBtn=document.getElementById('delete-audio-btn');
+const audioTime=document.getElementById('audio-time');
+const memo=document.getElementById('memo');
+
+micBtn.addEventListener('click',async()=>{
+  if(isRecording){
+    mediaRecorder?.stop();
+    recognition?.stop();
+    return;
+  }
   if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){alert('크롬에서 사용 가능합니다.');return;}
-  if(isRecording){recognition.stop();return;}
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  recognition=new SR();
-  recognition.lang='ko-KR';recognition.continuous=true;recognition.interimResults=false;
-  recognition.onstart=()=>{isRecording=true;micBtn.textContent='⏹ 중지';micBtn.classList.add('recording');};
-  recognition.onend=()=>{isRecording=false;micBtn.textContent='🎙 음성 메모';micBtn.classList.remove('recording');};
-  recognition.onresult=e=>{const t=e.results[e.results.length-1][0].transcript;memo.value+=(memo.value?'\n':'')+t;};
-  recognition.start();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream);
+    audioChunks=[];
+    mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
+    mediaRecorder.onstop=()=>{
+      audioBlob=new Blob(audioChunks,{type:'audio/webm'});
+      audioControls.style.display='flex';
+      playBtn.disabled=false;
+      deleteAudioBtn.disabled=false;
+      stream.getTracks().forEach(t=>t.stop());
+    };
+    mediaRecorder.start();
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    recognition=new SR();
+    recognition.lang='ko-KR';
+    recognition.continuous=true;
+    recognition.interimResults=false;
+    recognition.onstart=()=>{isRecording=true;micBtn.textContent='⏹ 중지';micBtn.classList.add('recording');};
+    recognition.onend=()=>{isRecording=false;micBtn.textContent='🎙 음성 메모';micBtn.classList.remove('recording');};
+    recognition.onresult=e=>{const t=e.results[e.results.length-1][0].transcript;memo.value+=(memo.value?'\n':'')+t;};
+    recognition.start();
+  }catch(err){
+    alert('마이크 접근 권한이 필요합니다.');
+  }
+});
+
+playBtn.addEventListener('click',()=>{
+  if(!audioBlob) return;
+  const url=URL.createObjectURL(audioBlob);
+  const audio=new Audio();
+  audio.src=url;
+  audio.play();
+});
+
+deleteAudioBtn.addEventListener('click',()=>{
+  audioBlob=null;
+  audioChunks=[];
+  audioControls.style.display='none';
+  audioTime.textContent='';
 });
 
 shuffle();
