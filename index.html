@@ -30,7 +30,7 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
 .deck-card {
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
   width: 54px; height: 88px;
-  background: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
+  background: url('images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
   border: 1px solid #6b3fa0; border-radius: 6px;
   overflow: hidden; cursor: grab;
   margin-right: 4px; vertical-align: top;
@@ -41,7 +41,7 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
 .deck-card.used { opacity: 0.25; cursor: default; pointer-events: none; }
 #main { display: flex; flex: 1; overflow: hidden; }
 #board { flex: 1; position: relative; overflow: hidden; }
-#board-inner { width: 100%; height: 100%; position: relative; background-image: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/tarot_board.png'); background-size: cover; background-position: center; background-repeat: no-repeat; }
+#board-inner { width: 100%; height: 100%; position: relative; background-image: url('images/tarot_board.png'); background-size: cover; background-position: center; background-repeat: no-repeat; }
 #board-label {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
@@ -55,7 +55,7 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
   touch-action: none; overflow: hidden;
 }
 .placed-card.face-down {
-  background: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
+  background: url('images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
   border: 2px solid #6b3fa0; cursor: pointer;
 }
 .placed-card.face-up {
@@ -127,7 +127,7 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
   width: 65px; height: 108px; border-radius: 7px;
   border: 2px solid #b07fff;
   display: none; overflow: hidden; opacity: 0.85;
-  background: url('https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
+  background: url('images/card_back.png') center/cover no-repeat, linear-gradient(135deg, #2d1b5e, #1a0a3e);
 }
 </style>
 </head>
@@ -165,10 +165,10 @@ body { background: #1a0a2e; color: #e0d0ff; font-family: sans-serif; height: 100
 <div id="drag-ghost"></div>
 
 <script>
-const BASE_MAJOR = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/major/';
-const BASE_MINOR = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/minor/';
-const CARD_BACK = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/card_back.png';
-const BOARD_BG = 'https://maidysound-netizen.github.io/custom-tarot-deck/images/tarot_board.png';
+const BASE_MAJOR = 'images/major/';
+const BASE_MINOR = 'images/minor/';
+const CARD_BACK = 'images/card_back.png';
+const BOARD_BG = 'images/tarot_board.png';
 
 const MAJOR=[
   {num:"0",name:"광대",en:"The Fool",suit:"메이저",meaning:"새로운 시작, 순수함, 자유. 알 수 없는 것을 향한 도약.",img:"the_fool.jpg"},
